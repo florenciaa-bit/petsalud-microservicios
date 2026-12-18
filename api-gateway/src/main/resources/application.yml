@@ -1,0 +1,65 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      # Las rutas no quitan prefijos de /api, asi que no se envia X-Forwarded-Prefix
+      x-forwarded:
+        prefix-enabled: false
+      routes:
+        # ---------- API ----------
+        - id: ms-usuarios
+          uri: ${USUARIOS_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/**,/api/usuarios/**
+        - id: ms-clinica
+          uri: ${CLINICA_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/mascotas/**,/api/citas/**,/api/expedientes/**,/api/recordatorios/**
+        - id: ms-comercio
+          uri: ${COMERCIO_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/productos/**,/api/ventas/**,/api/recompensas/**,/api/notificaciones/**,/api/pedidos/**,/api/reportes/**
+        # ---------- Documentacion OpenAPI de cada servicio ----------
+        - id: docs-usuarios
+          uri: ${USUARIOS_URL:http://localhost:8081}
+          predicates:
+            - Path=/docs/usuarios/v3/api-docs
+          filters:
+            - RewritePath=/docs/usuarios/v3/api-docs, /v3/api-docs
+        - id: docs-clinica
+          uri: ${CLINICA_URL:http://localhost:8082}
+          predicates:
+            - Path=/docs/clinica/v3/api-docs
+          filters:
+            - RewritePath=/docs/clinica/v3/api-docs, /v3/api-docs
+        - id: docs-comercio
+          uri: ${COMERCIO_URL:http://localhost:8083}
+          predicates:
+            - Path=/docs/comercio/v3/api-docs
+          filters:
+            - RewritePath=/docs/comercio/v3/api-docs, /v3/api-docs
+
+# Swagger UI unico con un selector para los tres microservicios
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    urls-primary-name: Usuarios
+    urls:
+      - name: Usuarios
+        url: /docs/usuarios/v3/api-docs
+      - name: Clinica
+        url: /docs/clinica/v3/api-docs
+      - name: Comercio
+        url: /docs/comercio/v3/api-docs
+    tags-sorter: alpha
+    persist-authorization: true
+
+logging:
+  file:
+    name: logs/api-gateway.log
